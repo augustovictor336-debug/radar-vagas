@@ -28,6 +28,8 @@ Uso:
 from __future__ import annotations
 
 import logging
+import shutil
+import subprocess
 import sys
 import webbrowser
 from datetime import datetime, timezone
@@ -139,9 +141,96 @@ def executar(abrir: bool, gerar_pacote: bool) -> int:
                f"{ja} para candidatar ja")
     enviar(cfg, assunto, markdown, email_path)
 
+    # Depois do e-mail, de proposito: publicar e o passo que depende de rede e
+    # de credencial, e nenhuma falha dele pode custar o relatorio do dia.
+    if cfg.get_path("publicacao.ativo", False):
+        publicou, motivo = publicar_painel(html_path)
+        (log.info if publicou else log.warning)("publicacao: %s", motivo)
+
     if abrir:
         webbrowser.open(f"{html_path.as_uri()}#{report.ABA_INICIAL}")
     return 0
+
+
+PASTA_PUBLICACAO = "docs"
+
+
+def _git(*args: str, tempo: int = 180) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(cfgmod.RAIZ), *args],
+                          capture_output=True, text=True, timeout=tempo,
+                          encoding="utf-8", errors="replace")
+
+
+def url_pages() -> str:
+    """O endereco do GitHub Pages deduzido do remoto, ou "" se nao der.
+
+    Sai do proprio `git remote` para que um fork mostre o endereco dele, e nao
+    o do repositorio de origem.
+    """
+    try:
+        url = _git("remote", "get-url", "origin", tempo=30).stdout.strip()
+    except Exception:                                       # noqa: BLE001
+        return ""
+    alvo = url.removesuffix(".git")
+    for prefixo in ("https://github.com/", "git@github.com:"):
+        if alvo.startswith(prefixo):
+            dono, _, repo = alvo[len(prefixo):].partition("/")
+            if dono and repo:
+                return f"https://{dono}.github.io/{repo}/"
+    return ""
+
+
+def publicar_painel(html_path: Path) -> tuple[bool, str]:
+    """Copia o painel para docs/ e envia ao GitHub Pages.
+
+    Publica UM arquivo e mais nada: o `git add` recebe o caminho exato, nunca
+    `-A`. E deliberado. Este repositorio convive com dados que nao podem subir
+    - config.json com telefone e e-mail, candidaturas/ com as respostas de
+    formulario, o banco inteiro -, e um `add -A` rodando sozinho todo dia
+    transformaria qualquer descuido no .gitignore em vazamento publico.
+
+    Nunca levanta excecao: a busca do dia nao pode falhar porque a internet
+    caiu ou o token do git expirou. Devolve (publicou, motivo).
+    """
+    try:
+        if not (cfgmod.RAIZ / ".git").is_dir():
+            return False, "a pasta do projeto nao e um repositorio git"
+        destino = cfgmod.RAIZ / PASTA_PUBLICACAO / "index.html"
+        if not destino.parent.is_dir():
+            return False, f"a pasta {PASTA_PUBLICACAO}/ nao existe"
+        if not _git("remote", tempo=30).stdout.strip():
+            return False, "o repositorio nao tem remoto configurado"
+
+        shutil.copy2(html_path, destino)
+        relativo = f"{PASTA_PUBLICACAO}/index.html"
+        if not _git("status", "--porcelain", "--", relativo).stdout.strip():
+            return True, "o painel no ar ja estava igual a este"
+
+        _git("add", "--", relativo)
+        msg = f"Atualiza o painel publicado ({datetime.now():%d/%m/%Y %H:%M})"
+        feito = _git("commit", "-q", "-m", msg, "--", relativo)
+        if feito.returncode:
+            return False, f"git commit: {(feito.stderr or feito.stdout).strip()[:140]}"
+        enviado = _git("push", "origin", "HEAD", tempo=300)
+        if enviado.returncode:
+            # O commit fica local: a execucao de amanha tenta de novo e leva
+            # os dois de uma vez.
+            return False, f"git push: {(enviado.stderr or enviado.stdout).strip()[:160]}"
+        endereco = url_pages()
+        return True, "painel publicado" + (f" em {endereco}" if endereco else "")
+    except Exception as e:                                  # noqa: BLE001
+        return False, f"{type(e).__name__}: {e}"
+
+
+def comando_publicar() -> int:
+    cfgmod.carregar()
+    caminho = cfgmod.PASTA_RELATORIOS / "ultimo.html"
+    if not caminho.exists():
+        print("nenhum painel gerado ainda. Rode: python radar.py")
+        return 1
+    publicou, motivo = publicar_painel(caminho)
+    print(("publicado: " if publicou else "nao publicado: ") + motivo)
+    return 0 if publicou else 1
 
 
 def comando_repintar(abrir: bool) -> int:
@@ -425,6 +514,8 @@ def main(argv: list[str]) -> int:
         return comando_abrir()
     if comando == "fontes":
         return comando_fontes()
+    if comando in ("publicar", "publicar-painel"):
+        return comando_publicar()
     if comando in ("configurar-email", "configurar_email"):
         return notify.configurar(cfgmod.carregar())
     if comando in ("testar-email", "testar_email"):

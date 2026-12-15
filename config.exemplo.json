@@ -545,5 +545,9 @@
     "smtp_porta": 587,
     "para": "seu.email@exemplo.com",
     "nota": "O remetente e a senha NAO ficam aqui. Rode uma vez 'python radar.py configurar-email': a senha de app vai para dados/email.json, com permissao reduzida ao seu usuario. Depois confira com 'python radar.py testar-email'. Precisa de uma conta Gmail com verificacao em duas etapas e uma senha de app de https://myaccount.google.com/apppasswords ."
+  },
+  "publicacao": {
+    "ativo": false,
+    "nota": "DESLIGADO de proposito neste exemplo: ligar isto publica o seu painel, com as suas vagas e o seu nome, num endereco que qualquer pessoa abre. Copia relatorios/ultimo.html para docs/index.html e envia ao GitHub a cada execucao, para a pagina do GitHub Pages acompanhar o painel do dia. Publica SO esse arquivo. Falha de rede ou de credencial vira aviso no log e nao derruba a busca. Desligue pondo false, ou publique a mao com 'python radar.py publicar'."
   }
 }

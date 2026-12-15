@@ -59,6 +59,7 @@ diária. Não assuma que as outras duas são gratuitas sem conferir primeiro.
 | `.\rodar.ps1 candidatei "URL"` | marca a vaga como enviada |
 | `.\rodar.ps1 descartar "URL"` | marca a vaga como descartada |
 | `.\rodar.ps1 adicionar "URL" --titulo "..."` | inclui à mão uma vaga que as fontes não trazem ([como](#incluindo-à-mão-uma-vaga-desses-portais)) |
+| `.\rodar.ps1 publicar` | manda o painel para o GitHub Pages ([o que isso expõe](#o-painel-publicado-na-web)) |
 | `.\rodar.ps1 configurar-email` | grava o remetente e a senha de app |
 | `.\rodar.ps1 testar-email` | manda uma mensagem de teste |
 
@@ -327,6 +328,48 @@ nunca é o único jeito de ler um valor.
 
 ---
 
+## O painel publicado na web
+
+O painel pode ir para o GitHub Pages, virando um endereço que abre em qualquer
+aparelho — celular no ônibus, computador do trabalho — sem precisar do servidor
+local. Como o painel é autossuficiente (CSS e JavaScript embutidos no próprio
+HTML), basta uma cópia dele como `docs\index.html`: não há build, não há
+dependência.
+
+**Leia isto antes de ligar.** Num repositório público, o painel publicado é a sua
+busca por emprego à vista de qualquer pessoa: as vagas que você está avaliando,
+as notas, quais você já enviou e o seu nome. Pages privado só existe no plano
+Enterprise do GitHub, então aqui não há meio-termo. Se você trabalha hoje em
+algum lugar, pense nisso antes.
+
+Três medidas acompanham a publicação, e nenhuma delas é opcional no código:
+
+- **Só um arquivo sobe.** O `git add` recebe `docs/index.html` pelo caminho
+  exato, nunca `-A`. É deliberado: este repositório convive com dados que não
+  podem subir — `config.json` com telefone e e-mail, `candidaturas\` com as
+  respostas de formulário, o banco inteiro — e um `add -A` rodando sozinho todo
+  dia transformaria qualquer descuido no `.gitignore` em vazamento público.
+- **As pastas `candidaturas\` ficam fora.** Cada uma tem nome completo, e-mail,
+  os dois telefones e o bairro. Por isso os botões **Pacote** do painel
+  publicado não abrem nada: eles apontam para pastas que não existem lá.
+- **A página pede para não ser indexada**, com
+  `<meta name="robots" content="noindex, nofollow">`. Fica na própria página, e
+  não num `robots.txt`, por um motivo concreto: em site de projeto do GitHub
+  Pages vale o `robots.txt` do domínio `github.io`, e um arquivo desses aqui
+  seria ignorado. Quem tem o endereço continua abrindo; só não aparece em busca.
+
+Para ligar, ponha `"ativo": true` em `publicacao` no `config.json`. A partir daí
+cada execução diária atualiza a página sozinha, depois do e-mail e por último de
+propósito: publicar é o passo que depende de rede e de credencial, e nenhuma
+falha dele pode custar o relatório do dia. Internet fora, token expirado,
+`git push` recusado — tudo vira aviso no log, e o commit fica guardado para a
+execução seguinte levar. O `config.exemplo.json` vem com `false`, para quem
+clonar o projeto não publicar os próprios dados sem perceber.
+
+Para publicar na mão, sem ligar o automático: `.\rodar.ps1 publicar`.
+
+---
+
 ## O que o robô produz
 
 ```
@@ -560,8 +603,11 @@ Tudo roda na sua máquina. Os seus dados do `config.json` são usados só para p
 vagas e preencher as cartas, que ficam em arquivos locais. As requisições às fontes
 não levam nome, e-mail, telefone nem nada seu — vão com um User-Agent genérico.
 
-O envio do relatório por e-mail é a única coisa que sai do computador, e só para o
-endereço em `notificacao_email.para`. A credencial do remetente fica em
+Duas coisas saem do computador, e só elas. A primeira é o relatório por e-mail,
+e só para o endereço em `notificacao_email.para`. A segunda existe apenas se você
+ligar: a publicação do painel na web, que é uma decisão de peso e está explicada
+em [O painel publicado na web](#o-painel-publicado-na-web) — vem desligada no
+`config.exemplo.json`. A credencial do remetente fica em
 `dados\email.json`, fora do `config.json`, com permissão reduzida ao seu usuário — e
 é sempre uma **senha de app**, que dá acesso apenas ao envio, nunca a senha principal
 da conta. Revogar uma senha de app é um clique em
