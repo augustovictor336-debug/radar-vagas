@@ -1068,7 +1068,7 @@ perfil de {_e(perfil.get('nome', ''))}: {len(vagas)} vagas, {len(novas)} novas."
 </header>
 
 <nav class="navegacao" aria-label="Seções do relatório">
-  <div class="limite"><div class="abas" role="tablist">{botoes_aba}</div></div>
+  <div class="limite"><div class="abas" role="tablist" data-aba-padrao="{ABA_INICIAL}">{botoes_aba}</div></div>
 </nav>
 
 <main class="limite" id="conteudo">

@@ -100,9 +100,18 @@
       });
     });
 
+    /* A URL manda; sem ancora vale a aba padrao que o HTML indica
+       (data-aba-padrao, escrito pelo report.py a partir de ABA_INICIAL), e so
+       em ultimo caso o primeiro painel do documento. Assim o endereco sem
+       ancora ja abre na tela de trabalho, e nao no resumo. */
     var inicial = (location.hash || "").replace("#", "");
-    var existe = paineis.some(function (p) { return p.id === inicial; });
-    mostrar(existe ? inicial : paineis[0].id, false);
+    var lista = todos(".abas")[0];
+    var padrao = (lista && lista.getAttribute("data-aba-padrao")) || "";
+    var vale = function (id) {
+      return id && paineis.some(function (p) { return p.id === id; });
+    };
+    mostrar(vale(inicial) ? inicial : (vale(padrao) ? padrao : paineis[0].id),
+            false);
   }
 
   /* --------------------------------------------------------------- filtros */
