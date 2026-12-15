@@ -140,7 +140,7 @@ def executar(abrir: bool, gerar_pacote: bool) -> int:
     enviar(cfg, assunto, markdown, email_path)
 
     if abrir:
-        webbrowser.open(html_path.as_uri())
+        webbrowser.open(f"{html_path.as_uri()}#{report.ABA_INICIAL}")
     return 0
 
 
@@ -188,7 +188,7 @@ def comando_repintar(abrir: bool) -> int:
           f"{len(pacotes)} pacotes")
     print("  nenhum e-mail foi enviado e nenhuma fonte foi consultada.")
     if abrir:
-        webbrowser.open(html_path.as_uri())
+        webbrowser.open(f"{html_path.as_uri()}#{report.ABA_INICIAL}")
     return 0
 
 
@@ -363,7 +363,7 @@ def comando_abrir() -> int:
     if not caminho.exists():
         print("nenhum relatorio gerado ainda. Rode: python radar.py")
         return 1
-    webbrowser.open(caminho.as_uri())
+    webbrowser.open(f"{caminho.as_uri()}#{report.ABA_INICIAL}")
     print(f"abrindo {caminho}")
     return 0
 

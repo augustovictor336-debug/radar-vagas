@@ -41,6 +41,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .config import PASTA_CANDIDATURAS, PASTA_RELATORIOS, RAIZ
+from .report import ABA_INICIAL
 
 TOKEN = secrets.token_urlsafe(24)
 PASTAS_PERMITIDAS = (PASTA_RELATORIOS.resolve(), PASTA_CANDIDATURAS.resolve())
@@ -260,7 +261,8 @@ def servir(porta: int = 8777, abrir: bool = True) -> int:
     print()
 
     if abrir:
-        webbrowser.open(endereco)
+        # Com a ancora: sem ela o painel abre no resumo.
+        webbrowser.open(f"{endereco}#{ABA_INICIAL}")
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:

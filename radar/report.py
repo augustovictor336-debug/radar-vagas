@@ -39,6 +39,12 @@ from .util import normalizar
 PASTA_WEB = Path(__file__).resolve().parent / "web"
 
 # A ordem e fixa: a cor acompanha a regiao, nunca a posicao no ranking.
+# Aba que o painel mostra quando a URL vem sem ancora. O id e o do
+# <section class="painel"> escrito aqui mesmo: "vagas", e nao "aba-vagas",
+# que e o id do botao. Quem abre o navegador acrescenta "#vagas", senao o
+# painel cai no resumo - que e o primeiro painel do documento.
+ABA_INICIAL = "vagas"
+
 ORDEM_REGIAO = ["local", "portugal", "remoto", "brasil", "outros"]
 ROTULO_REGIAO = {
     "local": "Região de BH",
