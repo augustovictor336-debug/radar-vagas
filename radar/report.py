@@ -892,10 +892,20 @@ def gerar_html(vagas: list[Vaga], novas: list[Vaga], situacao: dict[str, str],
             botoes += (f'<button type="button" class="chip-f" data-dim="{dim}" '
                        f'data-valor="{_e(valor)}" aria-pressed="false"{desligado}>'
                        f'{ponto}{_e(texto)} <span class="qt">{qtd}</span></button>')
-        titulo = f' title="{_e(dica)}"' if dica else ""
-        marca = ' <span class="ajuda" aria-hidden="true">?</span>' if dica else ""
-        return (f'<div class="filtro-grupo"><span class="filtro-rotulo"{titulo}>'
-                f"{_e(rotulo)}{marca}</span>{botoes}{extra}</div>")
+        # Cada filtro vira um menu: o botao diz a pergunta ("Região") e a
+        # resposta que esta valendo ("Região de BH"), em palavras. As opcoes
+        # ficam guardadas ate serem pedidas, e a explicacao - que antes era um
+        # title que so o mouse achava - aparece escrita dentro do menu, na
+        # hora de escolher.
+        ajuda = f'<p class="filtro-ajuda">{_e(dica)}</p>' if dica else ""
+        return (
+            f'<div class="filtro-menu" data-menu="{dim}">'
+            f'<button type="button" class="filtro-botao" aria-expanded="false">'
+            f'<span class="filtro-nome">{_e(rotulo)}</span>'
+            f'<span class="filtro-valor">Todas</span>'
+            f'<span class="filtro-seta" aria-hidden="true"></span></button>'
+            f'<div class="filtro-opcoes" hidden>{ajuda}'
+            f'<div class="filtro-lista">{botoes}</div>{extra}</div></div>')
 
     # Situacao de cada vaga, para o filtro e para o selo no cartao.
     situacoes: dict[str, str] = {}
@@ -957,6 +967,16 @@ def gerar_html(vagas: list[Vaga], novas: list[Vaga], situacao: dict[str, str],
 
     filtros = f"""<div class="filtros" id="filtros" role="group"
   aria-label="Filtros das vagas">
+  <div class="filtros-busca">
+    <div class="busca-campo">{ICONE_LUPA}
+      <input id="busca" type="search" autocomplete="off"
+             placeholder="Buscar por cargo, empresa ou fonte… (tecla /)"
+             aria-label="Filtrar vagas por texto">
+    </div>
+    <span class="resultado-contagem num" id="resultado-contagem"
+          role="status">{len(vagas)} vagas</span>
+  </div>
+  <div class="filtros-menus">
   {chips_filtro("regiao", "Região",
                 [(r, ROTULO_REGIAO[r], por_regiao.get(r, 0), COR_REGIAO[r])
                  for r in ORDEM_REGIAO], sempre=("local",))}
@@ -970,20 +990,19 @@ def gerar_html(vagas: list[Vaga], novas: list[Vaga], situacao: dict[str, str],
                 [(m, ROTULO_MODALIDADE[m],
                   sum(1 for v in vagas if v.modalidade == m), "")
                  for m in ORDEM_MODALIDADE])}
-  <div class="filtro-grupo solto">
-    <button type="button" class="chip-f" data-dim="novas" data-valor="1"
-            data-alterna="1" aria-pressed="false"
-            {'disabled title="Nenhuma vaga nova nesta execução"' if not n_novas_cartoes else ''}>
-      Só as novas <span class="qt">{n_novas_cartoes}</span></button>
+  <button type="button" class="chip-f chip-solto" data-dim="novas" data-valor="1"
+          data-alterna="1" aria-pressed="false"
+          {'disabled title="Nenhuma vaga nova nesta execução"' if not n_novas_cartoes else ''}>
+    Só as novas <span class="qt">{n_novas_cartoes}</span></button>
   </div>
-  <div class="busca-campo">{ICONE_LUPA}
-    <input id="busca" type="search" autocomplete="off"
-           placeholder="Filtrar por cargo, empresa ou fonte… (tecla /)"
-           aria-label="Filtrar vagas por texto">
+  <!-- O que esta valendo agora, escrito por extenso. Cada etiqueta sai com um
+       clique, sem precisar achar de novo o filtro que a ligou. A faixa so
+       existe quando ha filtro: tela limpa quando nao ha nada filtrando. -->
+  <div class="filtros-ativos" id="filtros-ativos" hidden>
+    <span class="ativos-rotulo">Filtrando por</span>
+    <span class="ativos-lista" id="ativos-lista"></span>
+    <button type="button" class="btn-limpar" id="limpar-filtros" hidden>limpar tudo</button>
   </div>
-  <button type="button" class="btn-limpar" id="limpar-filtros" hidden>limpar filtros</button>
-  <span class="resultado-contagem num" id="resultado-contagem"
-        role="status">{len(vagas)} vagas</span>
 </div>"""
 
     secoes = (

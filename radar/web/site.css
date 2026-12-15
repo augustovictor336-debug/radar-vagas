@@ -590,21 +590,115 @@ table.dados tr:last-child td { border-bottom: 0; }
 
 /* ------------------------------------------------------------- 6. FILTROS */
 
+/* A faixa de filtros e fixa e fica POR CIMA do conteudo. Sem isto, pular para
+   uma secao (pela ancora #vagas ou por um link interno) deixava o titulo do
+   grupo escondido atras dela - na tela so aparecia o fim da frase. A folga e
+   a altura da barra do topo, mais as abas, mais a faixa de filtros. */
+html { scroll-padding-top: calc(var(--barra-h) + 47px + 118px); }
+
 .filtros {
   position: sticky; top: calc(var(--barra-h) + 47px); z-index: 30;
-  background: color-mix(in srgb, var(--plano) 94%, transparent);
+  background: color-mix(in srgb, var(--plano) 97%, transparent);
   backdrop-filter: blur(10px);
   padding: var(--e-3) 0; margin-bottom: var(--e-4);
   border-bottom: 1px solid var(--linha);
-  display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center;
+  display: flex; flex-direction: column; gap: 10px;
 }
-.filtro-grupo { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.filtro-rotulo {
+
+/* Linha 1: a busca, que e por onde quase toda procura comeca, e a contagem. */
+.filtros-busca { display: flex; align-items: center; gap: var(--e-3); }
+.busca-campo { position: relative; flex: 1 1 auto; min-width: 0; }
+.busca-campo svg {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--tinta-3); pointer-events: none;
+}
+.busca-campo input {
+  width: 100%; font: inherit; font-size: var(--t-md);
+  padding: 8px 12px 8px 34px; border-radius: var(--r-sm);
+  border: 1px solid var(--linha); background: var(--sup-1); color: var(--tinta);
+  transition: border-color var(--mov-rapido);
+}
+.busca-campo input::placeholder { color: var(--tinta-3); }
+.busca-campo input:focus { border-color: var(--marca); }
+.resultado-contagem {
+  font-size: var(--t-sm); color: var(--tinta-2);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* Linha 2: um botao por pergunta. Antes eram 28 chips soltos, seis deles
+   "Todas" - e os "Todas", por serem o estado normal, eram os mais destacados
+   da tela sem filtrar nada. Agora o botao diz a pergunta e a resposta que
+   esta valendo, e so acende quando ha mesmo um filtro ligado. */
+.filtros-menus { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.filtro-menu { position: relative; }
+.filtro-botao {
+  font: inherit; font-size: var(--t-sm);
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 6px 11px; border-radius: var(--r-pill); cursor: pointer;
+  border: 1px solid var(--linha); background: var(--sup-1); color: var(--tinta-2);
+  transition: border-color var(--mov-rapido), background var(--mov-rapido);
+}
+.filtro-botao:hover { border-color: var(--linha-2); color: var(--tinta); }
+.filtro-nome { color: var(--tinta-3); font-size: var(--t-xs); }
+.filtro-valor { font-weight: 600; color: var(--tinta-2); }
+.filtro-seta {
+  width: 0; height: 0; align-self: center;
+  border-left: 3.5px solid transparent; border-right: 3.5px solid transparent;
+  border-top: 4px solid var(--tinta-3);
+  transition: transform var(--mov-rapido);
+}
+.filtro-menu.aberto .filtro-seta { transform: rotate(180deg); }
+.filtro-menu.aberto .filtro-botao { border-color: var(--linha-2); color: var(--tinta); }
+/* Filtro ligado: a cor da marca so aparece quando ha mesmo um recorte. */
+.filtro-menu.ativo .filtro-botao {
+  background: var(--marca-lavagem); color: var(--tinta);
+  border-color: color-mix(in srgb, var(--marca) 50%, transparent);
+}
+.filtro-menu.ativo .filtro-nome { color: var(--tinta-2); }
+.filtro-menu.ativo .filtro-valor { color: var(--tinta); }
+
+/* O painel flutua: abrir um filtro nao empurra as vagas para baixo. */
+.filtro-opcoes {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60;
+  min-width: 232px; max-width: min(360px, 92vw);
+  max-height: min(62vh, 440px); overflow-y: auto;
+  padding: 12px; border-radius: var(--r-sm);
+  border: 1px solid var(--linha-2); background: var(--plano);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .28);
+}
+.filtro-ajuda {
+  margin: 0 0 10px; font-size: var(--t-xs); line-height: 1.5;
+  color: var(--tinta-3); border-left: 2px solid var(--linha-2); padding-left: 9px;
+}
+.filtro-lista { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* Faixa do que esta valendo. Some quando nao ha filtro nenhum. */
+.filtros-ativos {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding-top: 2px;
+}
+.ativos-rotulo {
   font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .07em;
-  color: var(--tinta-3); margin-right: 3px;
+  color: var(--tinta-3);
 }
-/* campo de salario minimo: mesma linha dos cortes, mesma altura dos chips */
-.campo-min { display: inline-flex; align-items: center; gap: 7px; }
+.ativos-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill-ativo {
+  font: inherit; font-size: var(--t-xs); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 7px 3px 10px; border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--marca) 45%, transparent);
+  background: var(--marca-lavagem); color: var(--tinta);
+  transition: border-color var(--mov-rapido);
+}
+.pill-ativo:hover { border-color: var(--marca); }
+.pill-ativo .x {
+  font-size: 13px; line-height: 1; color: var(--tinta-3);
+}
+.pill-ativo:hover .x { color: var(--tinta); }
+.chip-solto { margin-left: 2px; }
+
+/* campo de salario minimo, dentro do menu de salario */
+.campo-min { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .campo-min input {
   font: inherit; font-size: var(--t-sm); width: 136px;
   padding: 5px 11px; border-radius: var(--r-pill);
@@ -618,21 +712,6 @@ table.dados tr:last-child td { border-bottom: 0; }
   font-size: var(--t-xs); color: var(--tinta-2); white-space: nowrap;
 }
 
-/* Grupo sem rotulo (o chip ja se explica). A barrinha evita que ele pareca
-   mais uma opcao do grupo anterior quando a linha quebra. */
-.filtro-grupo.solto {
-  border-left: 1px solid var(--linha); padding-left: 12px; margin-left: 2px;
-}
-/* Rotulo com explicacao: o ? mostra que ha um porque atras do filtro.
-   Em navegador sem :has(), o unico prejuizo e o cursor. */
-.filtro-rotulo:has(.ajuda) { cursor: help; }
-.ajuda {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 13px; height: 13px; border-radius: 50%; margin-left: 1px;
-  border: 1px solid var(--linha-2); color: var(--tinta-3);
-  font-size: 9px; font-weight: 700; line-height: 1;
-  letter-spacing: 0; text-transform: none; vertical-align: text-top;
-}
 .chip-f {
   font: inherit; font-size: var(--t-sm); font-weight: 560;
   padding: 5px 12px; border-radius: var(--r-pill);
@@ -650,27 +729,22 @@ table.dados tr:last-child td { border-bottom: 0; }
 .chip-f .pt { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
 .chip-f .qt { font-size: var(--t-xs); color: var(--tinta-3); font-variant-numeric: tabular-nums; }
 
-.busca-campo { position: relative; flex: 1 1 220px; min-width: 180px; }
-.busca-campo svg {
-  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-  width: 15px; height: 15px; color: var(--tinta-3); pointer-events: none;
-}
-.busca-campo input {
-  width: 100%; font: inherit; font-size: var(--t-md);
-  padding: 7px 12px 7px 34px; border-radius: var(--r-sm);
-  border: 1px solid var(--linha); background: var(--sup-1); color: var(--tinta);
-  transition: border-color var(--mov-rapido);
-}
-.busca-campo input::placeholder { color: var(--tinta-3); }
-.busca-campo input:focus { border-color: var(--marca); }
-
-.resultado-contagem {
-  font-size: var(--t-sm); color: var(--tinta-3); margin-left: auto;
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
 .btn-limpar {
-  font: inherit; font-size: var(--t-sm); background: none; border: 0;
-  color: var(--marca); cursor: pointer; padding: 4px 6px; text-decoration: underline;
+  font: inherit; font-size: var(--t-xs); background: none; border: 0;
+  color: var(--marca); cursor: pointer; padding: 3px 4px; text-decoration: underline;
+}
+
+/* Tela estreita: o menu abre colado na esquerda da faixa e ocupa a largura
+   util, em vez de vazar pela borda da tela. */
+@media (max-width: 640px) {
+  .filtro-menu { position: static; }
+  .filtro-opcoes { left: 0; right: 0; max-width: none; }
+  .filtros-menus { position: relative; }
+  /* Busca em linha inteira: dividindo a linha com a contagem, sobrava largura
+     para "Buscar por" e mais nada. */
+  .filtros-busca { flex-wrap: wrap; gap: 4px var(--e-3); }
+  .busca-campo { flex: 1 1 100%; }
+  .resultado-contagem { margin-left: auto; font-size: var(--t-xs); }
 }
 
 /* --------------------------------------------------- 7. CARTAO DE VAGA */
@@ -982,8 +1056,11 @@ table.dados tr:last-child td { border-bottom: 0; }
   .anel { width: 48px; height: 48px; }
   .anel-num { font-size: 15.5px; }
   .vaga-cabeca { flex-direction: column; }
-  .filtros { position: static; }
-  .resultado-contagem { margin-left: 0; width: 100%; }
+  .filtros { position: relative; top: auto; z-index: 30; }
+  /* Aqui a faixa de filtros rola junto com a pagina, entao a folga do pulo
+     para uma secao e so a da barra do topo com as abas. Com a folga do
+     desktop sobrava um vao em branco acima do conteudo. */
+  html { scroll-padding-top: calc(var(--barra-h) + 47px + 8px); }
   .graficos { grid-template-columns: 1fr; }
   .coluna-itens { max-height: none; }
   .acoes .btn { flex: 1 1 auto; justify-content: center; }

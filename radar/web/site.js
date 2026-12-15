@@ -240,6 +240,7 @@
       }
       if (limpar) limpar.hidden = !filtrando();
       recontarChips();
+      atualizarResumo();
     }
 
     /* ----------------------------------------------- salario digitado */
@@ -350,6 +351,145 @@
         zona.scrollIntoView({ block: "nearest" });
       });
     }
+
+    /* ------------------------------------- menus e resumo dos filtros */
+
+    var ativos = document.getElementById("filtros-ativos");
+    var listaAtivos = document.getElementById("ativos-lista");
+    var ORDEM_ATIVOS = ["regiao", "cidade", "situacao", "nota", "salario",
+                        "modalidade", "novas", "texto"];
+
+    /* O rotulo do chip sem o numero: o numero muda a cada clique e nao faz
+       sentido dentro de "Filtrando por". */
+    function semContagem(chip) {
+      var copia = chip.cloneNode(true);
+      var qt = copia.querySelector(".qt");
+      if (qt) qt.parentNode.removeChild(qt);
+      return copia.textContent.replace(/\s+/g, " ").trim();
+    }
+
+    function nomeDaDim(dim) {
+      var menu = zona.querySelector('.filtro-menu[data-menu="' + dim + '"]');
+      var nome = menu && menu.querySelector(".filtro-nome");
+      return nome ? nome.textContent.trim() : dim;
+    }
+
+    /* O que esta valendo nesta dimensao, em palavras. "" quer dizer sem
+       filtro. O texto sai do proprio chip escolhido, para rotulo e resumo
+       nunca divergirem do que esta na tela. */
+    function valorDaDim(dim) {
+      if (dim === "texto") {
+        return estado.texto ? '"' + (campo ? campo.value.trim() : estado.texto) + '"' : "";
+      }
+      if (estado[dim] === "todas" || !estado[dim]) return "";
+      var chip = zona.querySelector(
+        '.chip-f[data-dim="' + dim + '"][aria-pressed="true"]');
+      if (chip) return semContagem(chip);
+      /* Minimo digitado no campo nao acende chip nenhum. */
+      if (dim === "salario" && lidoSal && lidoSal.textContent) {
+        return lidoSal.textContent;
+      }
+      return String(estado[dim]);
+    }
+
+    /* Tira UM filtro, sem mexer nos outros. */
+    function limparDim(dim) {
+      if (dim === "texto") {
+        if (campo) campo.value = "";
+        estado.texto = "";
+      } else if (dim === "salario") {
+        escolherSalario("todas", false);
+        return;
+      } else {
+        todos('.chip-f[data-dim="' + dim + '"]', zona).forEach(function (o) {
+          o.setAttribute("aria-pressed",
+                         o.dataset.valor === "todas" ? "true" : "false");
+        });
+        estado[dim] = "todas";
+      }
+      aplicar();
+    }
+
+    /* "Região: Região de BH" diz duas vezes a mesma palavra. Quando a
+       resposta ja comeca pelo nome da pergunta, o nome sai. */
+    function repete(nome, valor) {
+      return valor.toLowerCase().indexOf(nome.toLowerCase()) === 0;
+    }
+
+    function atualizarResumo() {
+      todos(".filtro-menu", zona).forEach(function (menu) {
+        var texto = valorDaDim(menu.dataset.menu);
+        var alvo = menu.querySelector(".filtro-valor");
+        var nome = menu.querySelector(".filtro-nome");
+        if (alvo) alvo.textContent = texto || "Todas";
+        if (nome) nome.hidden = !!texto && repete(nome.textContent.trim(), texto);
+        menu.classList.toggle("ativo", !!texto);
+      });
+
+      if (!listaAtivos || !ativos) return;
+      listaAtivos.textContent = "";
+      ORDEM_ATIVOS.forEach(function (dim) {
+        var texto = valorDaDim(dim);
+        if (!texto) return;
+        var nome = nomeDaDim(dim);
+        var etiqueta = dim === "texto" ? "Busca: " + texto
+                     : dim === "novas" ? texto
+                     : repete(nome, texto) ? texto
+                     : nome + ": " + texto;
+        var botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "pill-ativo";
+        botao.title = "Tirar este filtro";
+        botao.appendChild(document.createTextNode(etiqueta));
+        var x = document.createElement("span");
+        x.className = "x";
+        x.textContent = "×";
+        x.setAttribute("aria-hidden", "true");
+        botao.appendChild(x);
+        botao.addEventListener("click", function () { limparDim(dim); });
+        listaAtivos.appendChild(botao);
+      });
+      ativos.hidden = !filtrando();
+    }
+
+    function fecharMenus(exceto) {
+      todos(".filtro-menu", zona).forEach(function (menu) {
+        if (menu === exceto) return;
+        var painel = menu.querySelector(".filtro-opcoes");
+        var botao = menu.querySelector(".filtro-botao");
+        menu.classList.remove("aberto");
+        if (painel) painel.hidden = true;
+        if (botao) botao.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    todos(".filtro-menu", zona).forEach(function (menu) {
+      var botao = menu.querySelector(".filtro-botao");
+      var painel = menu.querySelector(".filtro-opcoes");
+      if (!botao || !painel) return;
+      botao.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var abrir = painel.hidden;
+        fecharMenus(menu);
+        painel.hidden = !abrir;
+        menu.classList.toggle("aberto", abrir);
+        botao.setAttribute("aria-expanded", abrir ? "true" : "false");
+      });
+      /* Escolher fecha o menu e mostra o resultado. No de salario nao: ali
+         ainda se pode digitar um minimo depois de clicar num corte. */
+      if (menu.dataset.menu !== "salario") {
+        painel.addEventListener("click", function (ev) {
+          if (ev.target.closest && ev.target.closest(".chip-f")) fecharMenus(null);
+        });
+      }
+    });
+
+    document.addEventListener("click", function (ev) {
+      if (!(ev.target.closest && ev.target.closest(".filtro-menu"))) fecharMenus(null);
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") fecharMenus(null);
+    });
 
     aplicar();
   }

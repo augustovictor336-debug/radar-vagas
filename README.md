@@ -147,6 +147,18 @@ sem a barra e sem os filtros.
 | **Só as novas** | o que apareceu nesta execução e não estava no relatório anterior |
 | **Busca** | cargo, empresa ou fonte — a tecla `/` pula direto para o campo |
 
+**Cada filtro é um menu que diz o que está valendo.** O botão mostra a
+pergunta e a resposta — *Região: Remoto* —, então o recorte atual se lê sem
+abrir nada, e a explicação de como o campo é apurado aparece escrita dentro do
+menu, na hora de escolher. Antes eram 28 chips soltos ocupando um terço da
+tela, seis deles *Todas*: como *Todas* é o estado normal, os botões mais
+destacados da tela eram justamente os que não filtravam nada.
+
+**A faixa *Filtrando por* repete por extenso tudo o que está ligado**, e cada
+etiqueta sai com um clique no ×, sem precisar achar de novo o filtro que a
+ligou. *Limpar tudo* devolve a lista inteira. A faixa só existe quando há
+algum filtro.
+
 Eles se combinam e o contador mostra *"14 de 73 vagas"*. Vaga já enviada ou
 descartada ganha um selo e fica mais discreta na lista.
 
