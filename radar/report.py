@@ -1028,6 +1028,11 @@ def gerar_html(vagas: list[Vaga], novas: list[Vaga], situacao: dict[str, str],
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- O painel mostra a busca por emprego de uma pessoa: nome, vagas avaliadas e
+     o que ja foi enviado. Publicado na web, nao deve cair em buscador. Em site
+     de projeto do GitHub Pages o robots.txt do repositorio e ignorado (vale o
+     do dominio), entao a instrucao tem de vir na propria pagina. -->
+<meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
 <meta name="description" content="Relatório diário de vagas compatíveis com o
 perfil de {_e(perfil.get('nome', ''))}: {len(vagas)} vagas, {len(novas)} novas.">
