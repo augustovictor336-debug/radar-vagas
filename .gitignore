@@ -1,0 +1,32 @@
+# ---------------------------------------------------------------- segredos
+# A senha de app do Gmail. NUNCA versionar.
+dados/email.json
+
+# A configuracao com os seus dados pessoais: nome, telefones, e-mail, bairro,
+# formacao, pretensao salarial. O repositorio leva apenas config.exemplo.json.
+config.json
+
+# ------------------------------------------------------- dados e resultados
+# Historico de vagas e candidaturas, cache das fontes.
+dados/
+
+# Cartas de apresentacao e respostas de formulario: trazem o seu nome,
+# telefone e e-mail em cada pasta.
+candidaturas/
+
+# Relatorios gerados (HTML, markdown, versao de e-mail).
+relatorios/
+
+# Log de cada execucao.
+logs/
+
+# ------------------------------------------------------------------ Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# -------------------------------------------------------------------- disco
+Thumbs.db
+desktop.ini
+.DS_Store
