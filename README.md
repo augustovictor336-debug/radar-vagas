@@ -52,6 +52,7 @@ diária. Não assuma que as outras duas são gratuitas sem conferir primeiro.
 | `.\rodar.ps1 --sem-cache` | ignora o cache de 6 h e consulta as fontes de novo |
 | `.\rodar.ps1 --sem-pacotes` | não gera as pastas de candidatura |
 | `.\rodar.ps1 servir` | abre o painel local, com o botão **Rodar a busca** funcionando |
+| `.\abrir-painel.ps1` | idem, mas reaproveita o painel que já estiver no ar ([por quê](#o-atalho-da-area-de-trabalho)) |
 | `.\rodar.ps1 repintar --abrir` | remonta o painel pelo banco, sem rede e sem e-mail |
 | `.\rodar.ps1 status` | histórico e situação de cada candidatura |
 | `.\rodar.ps1 abrir` | abre o último relatório |
@@ -337,6 +338,37 @@ $env:RADAR_SEM_EMAIL = "1"; .\rodar.ps1
 
 Todo gráfico traz uma tabela equivalente (*"ver os números em tabela"*): a cor
 nunca é o único jeito de ler um valor.
+
+---
+
+### O atalho da área de trabalho
+
+`abrir-painel.ps1` existe para ser chamado por um atalho, e resolve dois
+aborrecimentos de quem só quer ver as vagas.
+
+O primeiro é a pasta. `python radar.py` só funciona de dentro de
+`C:\radar-vagas`; de qualquer outro lugar o Python responde
+`can't open file ... No such file or directory`. O script descobre o próprio
+caminho, então o atalho funciona de onde for chamado.
+
+O segundo é mais traiçoeiro. O `servir` procura a primeira porta livre a
+partir da 8777, de modo que mandá-lo rodar com um painel já no ar **não dá
+erro**: dá um segundo painel, na 8778, enquanto o primeiro continua lá. O
+script testa a porta antes — havendo painel, ele só abre o navegador.
+
+Para criar o atalho:
+
+```powershell
+$w = New-Object -ComObject WScript.Shell
+$a = $w.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Painel de Vagas.lnk'))
+$a.TargetPath = 'powershell.exe'
+$a.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "C:\radar-vagas\abrir-painel.ps1"'
+$a.WorkingDirectory = 'C:\radar-vagas'
+$a.WindowStyle = 7
+$a.Save()
+```
+
+`-Testar` diz o que ele faria sem abrir nada.
 
 ---
 
