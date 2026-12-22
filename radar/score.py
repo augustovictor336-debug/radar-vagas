@@ -128,6 +128,18 @@ def _modalidade_da_fonte(vaga: Vaga) -> str:
     return ""
 
 
+# Exclusoes "brandas": termos que falam da FORMA do cargo (hierarquia, senioridade),
+# nao de outra profissao. So estes podem ser perdoados quando o titulo tambem traz
+# um cargo-alvo. Medido em 22/12/2026 sobre os anuncios do dia: perdoar QUALQUER
+# exclusao deixava entrar 23 vagas, entre elas estagio, enfermagem e "Agente
+# Comercial e Suporte" - justamente o que a lista existe para barrar. Com esta
+# lista entram 8, todas de TI.
+EXCLUSOES_BRANDAS = {
+    "coordenador", "supervisor", "team lead", "tech lead", "manager", "gerente",
+    "architect", "arquiteto de solucoes", "desenvolvedor", "programador",
+}
+
+
 def pontuar(vaga: Vaga, cfg: Config) -> Vaga:
     titulo = tokenizar(vaga.titulo)
     local_txt = tokenizar(vaga.local)
@@ -137,20 +149,35 @@ def pontuar(vaga: Vaga, cfg: Config) -> Vaga:
     alertas: list[str] = []
 
     # ---------------------------------------------------- descarte por titulo
+    #
+    # O titulo so derruba a vaga sozinho quando NAO traz tambem um cargo-alvo.
+    # "Desenvolvedor Lider / Coordenador de Suporte N2/N3" tem dois termos
+    # excluidos (desenvolvedor, coordenador) e dois cargos-alvo (suporte n2,
+    # suporte): era descartada sem avaliacao, embora fosse justamente o tipo de
+    # vaga procurado. Titulo ambiguo assim passa a ser pontuado, e quem decide
+    # e a nota minima - nao uma palavra solta. "Frontend Developer", que nao
+    # tem cargo-alvo nenhum, continua caindo fora na hora.
     excluir = cfg.lista_tokenizada("excluir_se_titulo_contem")
-    atingidos = _contem(titulo, excluir)
-    if atingidos:
-        vaga.nota = 0
-        vaga.categoria = "descartada"
-        vaga.motivos = [f"título contém termo excluído: {atingidos[0]}"]
-        return vaga
-
-    # ------------------------------------------------------------ bloco cargo
     alto = cfg.lista_tokenizada("cargos_alvo.peso_alto")
     medio = cfg.lista_tokenizada("cargos_alvo.peso_medio")
     acertos_alto = _contem(titulo, alto)
     acertos_medio = _contem(titulo, medio)
+    atingidos = _contem(titulo, excluir)
 
+    if atingidos:
+        duros = [e for e in atingidos
+                 if normalizar(e).strip() not in EXCLUSOES_BRANDAS]
+        if duros or not (acertos_alto or acertos_medio):
+            vaga.nota = 0
+            vaga.categoria = "descartada"
+            vaga.motivos = [
+                f"título contém termo excluído: {(duros or atingidos)[0]}"]
+            return vaga
+        alertas.append(
+            f"título mistura \"{atingidos[0]}\", que você excluiu, com "
+            f"\"{(acertos_alto or acertos_medio)[0]}\": confira antes de enviar")
+
+    # ------------------------------------------------------------ bloco cargo
     if acertos_alto:
         nota_cargo = 40
         motivos.append(f"cargo-alvo no título: {', '.join(acertos_alto[:3])}")

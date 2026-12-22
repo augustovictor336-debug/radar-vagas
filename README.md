@@ -487,6 +487,30 @@ casava dentro de "cred**it analyst**" e uma vaga de analista de crédito entrava
 vaga de TI; e "bh" casava dentro de "Gm**bH**", fazendo vaga alemã aparecer como vaga
 de Belo Horizonte. Os dois aconteceram durante o desenvolvimento.
 
+Como a comparação é por palavra inteira, **termo truncado não casa com nada**: `enfermeir`
+nunca pegou "Enfermeiro", nem `medic` pegou "Medico". A lista traz agora as palavras por
+extenso; os truncados continuam lá, inertes.
+
+### Título que mistura exclusão com cargo-alvo
+
+Um título pode cair nas duas listas ao mesmo tempo. *"Desenvolvedor Líder / Coordenador
+de Suporte N2/N3"* tem dois termos excluídos (`desenvolvedor`, `coordenador`) e dois
+cargos-alvo (`suporte n2`, `suporte`) — e era descartada sem avaliação, embora fosse
+justamente o tipo de vaga procurado.
+
+Hoje a exclusão só derruba sozinha quando fala de **outra profissão ou outro nível**
+(estágio, enfermagem, vendas, frontend). Quando todos os termos atingidos são de
+**hierarquia** — a lista `EXCLUSOES_BRANDAS` em `radar/score.py`: coordenador,
+supervisor, manager, gerente, team/tech lead, architect, desenvolvedor, programador — e
+o título também traz um cargo-alvo, a vaga é pontuada e quem decide é a nota mínima. Ela
+chega com o aviso *"título mistura X, que você excluiu, com Y"*.
+
+A regra foi medida antes de entrar, sobre os 1.892 anúncios de 22/12/2026: 919 títulos
+batiam em algum termo excluído, 911 seguem barrados na hora, 8 passaram a ser avaliados
+e 4 chegam ao relatório. Perdoar *qualquer* exclusão, como foi tentado primeiro, deixava
+entrar 23 — entre elas "ESTAGIARIO - CENTRO DE SUSTENTACAO E SUPORTE TECNICO" com nota 66
+e "Enfermeiro(a) Supervisor - Terapias de Suporte Avançado". Por isso a lista é curta.
+
 ---
 
 ## As fontes
