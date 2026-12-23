@@ -632,6 +632,13 @@ Três decisões no comportamento dele:
 - **Ela entra na rodada que o painel está mostrando**, não numa rodada própria.
   O painel seleciona as vagas pelo maior `vista_ultimo`; gravar com a hora de
   agora faria o painel exibir só ela e esconder as outras.
+- **E fica no painel até você descartá-la.** Era o furo dessa rodada
+  emprestada: na busca seguinte as outras vagas ganham carimbo novo, nenhuma
+  fonte revê a vaga que veio do seu olho — o portal proíbe leitura automática —
+  e só ela ficava para trás, sumindo da lista. O banco marca a vaga incluída à
+  mão (`incluida_a_mao`) e o painel a traz junto com a rodada do dia, sem mentir
+  sobre quando foi vista. Candidatura enviada não a remove: ela aparece com o
+  selo, como qualquer outra. Descartar é o que a tira.
 - **Sem o texto do anúncio ele recusa**, como o gerador de pacotes: é esse texto
   que dá os argumentos da carta e preenche o `vaga.md`.
 

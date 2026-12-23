@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS vagas (
     alertas         TEXT,
     vista_primeiro  TEXT NOT NULL,
     vista_ultimo    TEXT NOT NULL,
-    execucoes       INTEGER NOT NULL DEFAULT 1
+    execucoes       INTEGER NOT NULL DEFAULT 1,
+    incluida_a_mao  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_vagas_chave ON vagas(chave);
 CREATE INDEX IF NOT EXISTS idx_vagas_nota ON vagas(nota);
@@ -112,7 +113,21 @@ class Banco:
         self.con = sqlite3.connect(str(caminho))
         self.con.row_factory = sqlite3.Row
         self.con.executescript(ESQUEMA)
+        self._migrar()
         self.con.commit()
+
+    def _migrar(self) -> None:
+        """Acrescenta coluna que banco antigo nao tem.
+
+        O esquema e CREATE TABLE IF NOT EXISTS: num banco que ja existe ele nao
+        acrescenta coluna nenhuma. Sem isto, quem ja usava o radar ficaria sem
+        `incluida_a_mao` e toda consulta que a cita quebraria no proximo uso.
+        """
+        colunas = {linha["name"] for linha
+                   in self.con.execute("PRAGMA table_info(vagas)")}
+        if "incluida_a_mao" not in colunas:
+            self.con.execute("ALTER TABLE vagas ADD COLUMN"
+                             " incluida_a_mao INTEGER NOT NULL DEFAULT 0")
 
     def fechar(self) -> None:
         self.con.close()
@@ -125,14 +140,20 @@ class Banco:
 
     # ------------------------------------------------------------- registro
 
-    def registrar(self, vagas: list[Vaga],
-                  marca: str = "") -> tuple[list[Vaga], list[Vaga]]:
+    def registrar(self, vagas: list[Vaga], marca: str = "",
+                  a_mao: bool = False) -> tuple[list[Vaga], list[Vaga]]:
         """Grava/atualiza as vagas. Devolve (novas, ja_conhecidas).
 
         `marca` e o valor de vista_ultimo a gravar; vazio significa agora. Quem
         inclui uma vaga fora de uma execucao passa a marca da rodada atual
         (`marca_ultima`), senao a vaga nova vira sozinha "a ultima execucao" -
         veja o aviso em `vagas_da_ultima_execucao`.
+
+        `a_mao` marca a vaga escolhida pela pessoa, nao achada por uma fonte.
+        Ela leva a marca da rodada atual, como qualquer vaga gravada fora de
+        uma execucao - e a proxima busca, que nao a reve, carimbaria as outras
+        e so ela ficaria para tras. A marca a mantem no painel sem precisar
+        mentir sobre quando foi vista: veja `vagas_a_mao_vivas`.
         """
         novas: list[Vaga] = []
         conhecidas: list[Vaga] = []
@@ -149,6 +170,7 @@ class Banco:
                     vaga.publicada_em.isoformat() if vaga.publicada_em else "",
                     vaga.nota, vaga.categoria, vaga.regiao, vaga.modalidade,
                     "; ".join(vaga.motivos), "; ".join(vaga.alertas), agora, agora,
+                    1 if a_mao else 0,
                 )
                 if existente:
                     # Regiao e modalidade acompanham nota e categoria: as quatro
@@ -161,14 +183,17 @@ class Banco:
                         " WHERE id = ?",
                         (agora, vaga.nota, vaga.categoria, vaga.regiao,
                          vaga.modalidade, existente["id"]))
+                    if a_mao:
+                        cur.execute("UPDATE vagas SET incluida_a_mao = 1"
+                                    " WHERE id = ?", (existente["id"],))
                     conhecidas.append(vaga)
                 else:
                     cur.execute(
                         "INSERT INTO vagas (id, chave, fonte, titulo, empresa, url,"
                         " local, salario, tipo_contrato, idioma, publicada_em, nota,"
                         " categoria, regiao, modalidade, motivos, alertas,"
-                        " vista_primeiro, vista_ultimo) VALUES"
-                        " (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", dados)
+                        " vista_primeiro, vista_ultimo, incluida_a_mao) VALUES"
+                        " (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", dados)
                     cur.execute(
                         "INSERT OR IGNORE INTO candidaturas (vaga_id, status, atualizado)"
                         " VALUES (?,?,?)", (vid, STATUS_NOVA, agora))
@@ -285,6 +310,26 @@ class Banco:
                 return []
             cur.execute("SELECT * FROM vagas WHERE vista_ultimo = ?"
                         " ORDER BY nota DESC, titulo", (marca,))
+            return cur.fetchall()
+
+    def vagas_a_mao_vivas(self) -> list[sqlite3.Row]:
+        """As vagas incluidas a mao que ainda nao foram descartadas.
+
+        Elas entram no painel junto com a rodada do dia. Sem isto sumiam na
+        busca seguinte: `vagas_da_ultima_execucao` corta por igualdade com o
+        maior vista_ultimo, e nenhuma fonte reve uma vaga que veio do olho da
+        pessoa - de um portal que proibe leitura automatica, quase sempre.
+        Descartar e o que as tira da lista; candidatura enviada nao, porque a
+        vaga ja enviada aparece com o selo, como qualquer outra.
+        """
+        with closing(self.con.cursor()) as cur:
+            cur.execute(
+                "SELECT v.* FROM vagas v"
+                " LEFT JOIN candidaturas c ON c.vaga_id = v.id"
+                " WHERE v.incluida_a_mao = 1"
+                "   AND COALESCE(c.status, ?) <> ?"
+                " ORDER BY v.nota DESC, v.titulo",
+                (STATUS_NOVA, STATUS_DESCARTADA))
             return cur.fetchall()
 
     def pacotes_ativos(self) -> list[tuple[Vaga, Path]]:

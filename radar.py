@@ -117,6 +117,13 @@ def executar(abrir: bool, gerar_pacote: bool) -> int:
         # "Pacote" aparece tambem nas vagas cujo pacote saiu num dia anterior.
         pacotes_links = banco.pacotes_ativos()
 
+        # As vagas incluidas a mao entram no relatorio do dia junto com as
+        # achadas hoje. Nenhuma fonte as reve - vieram de portal que proibe
+        # leitura automatica - entao sem isto some do painel a vaga que a
+        # pessoa escolheu, logo na busca seguinte. Depois dos pacotes, de
+        # proposito: o pacote delas ja saiu na inclusao, e nao se gera outro.
+        aprovadas = juntar_vagas_a_mao(aprovadas, banco)
+
         html_path = report.gerar_html(aprovadas, novas, situacao, pacotes_links,
                                       cfg, len(coletadas), extra)
         markdown = report.gerar_markdown(aprovadas, novas, pacotes)
@@ -233,6 +240,23 @@ def comando_publicar() -> int:
     return 0 if publicou else 1
 
 
+def juntar_vagas_a_mao(vagas: list[Vaga], banco: Banco) -> list[Vaga]:
+    """Acrescenta as vagas incluidas a mao que ainda nao estao na lista.
+
+    A vaga escolhida a mao que uma fonte tambem trouxe hoje ja esta em `vagas`:
+    a url evita a copia. A ordem final e a mesma de `pontuar_todas`, porque o
+    relatorio nao reordena - monta os cartoes na ordem em que recebe.
+    """
+    conhecidas = {v.url for v in vagas}
+    extras = [vaga_de_linha(l) for l in banco.vagas_a_mao_vivas()
+              if l["url"] not in conhecidas]
+    if not extras:
+        return vagas
+    juntas = vagas + extras
+    juntas.sort(key=lambda v: (-v.nota, v.dias if v.dias is not None else 99))
+    return juntas
+
+
 def comando_repintar(abrir: bool) -> int:
     """Monta o painel de novo a partir do banco, sem rede e sem e-mail.
 
@@ -248,8 +272,16 @@ def comando_repintar(abrir: bool) -> int:
             return 1
 
         vagas = [vaga_de_linha(l) for l in linhas]
+        # "Nova" e a vaga que apareceu NESTA rodada pela primeira vez. As
+        # incluidas a mao entram so na linha seguinte, depois desta conta, de
+        # proposito: vistas uma vez so e numa rodada antiga, passariam no
+        # primeiro teste e seriam anunciadas como novas em todo repintar. O
+        # segundo teste mantem isso verdadeiro se a ordem um dia mudar.
+        marca = max(l["vista_ultimo"] for l in linhas)
         novas = [v for l, v in zip(linhas, vagas)
-                 if l["vista_primeiro"] == l["vista_ultimo"]]
+                 if l["vista_primeiro"] == l["vista_ultimo"]
+                 and l["vista_ultimo"] == marca]
+        vagas = juntar_vagas_a_mao(vagas, banco)
 
         execucao = banco.ultima_execucao() or {}
         situacao: dict[str, str] = {}
@@ -419,7 +451,8 @@ def comando_adicionar(args: list[str]) -> int:
     with Banco(cfgmod.BANCO) as banco:
         # Entra na rodada que o painel esta mostrando. Com a marca de agora ela
         # viraria sozinha "a ultima execucao" e esconderia as demais.
-        novas, _conhecidas = banco.registrar([vaga], marca=banco.marca_ultima())
+        novas, _conhecidas = banco.registrar(
+            [vaga], marca=banco.marca_ultima(), a_mao=True)
         pacotes = []
         if not sem_pacote:
             pacotes = gerar_pacotes([vaga], cfg, banco, limite_nota=0)
