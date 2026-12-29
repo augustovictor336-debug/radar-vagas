@@ -441,6 +441,25 @@ aplicam. Se a vaga cita GLPI, a carta abre com o CIA que você implantou em Cont
 Se cita pfSense, abre com o firewall da SMS. Se o anúncio está em inglês, a carta sai
 em inglês — com um aviso no rodapé para você apagar antes de enviar.
 
+### Vaga revista muda de nome
+
+Quando uma fonte revê uma vaga que já está no banco, o robô atualiza nota,
+categoria, região, modalidade, **título e empresa**. Os dois últimos entraram
+depois: a vaga renomeada no portal ficava com o nome da primeira vez que foi
+vista, para sempre. Uma vaga da FCamara passou 13 dias no painel como *"Analista
+de Suporte Junior"* depois de o anúncio virar *"Analista de Suporte
+Ferroviário"*.
+
+Junto vai a `chave` de deduplicação, que é feita de título + empresa. Deixá-la
+para trás tem consequência concreta: a mesma vaga, vinda de outra fonte ou
+incluída à mão com o nome novo, não casaria com a linha antiga e entraria como
+**vaga nova**. Foi exatamente assim que uma duplicata apareceu — a vaga estava
+no painel havia 13 dias com nota 100, e a cópia entrou com nota 70.
+
+Medido sobre os 1.818 anúncios de 29/12/2026: das 66 vagas de hoje que já
+estavam no banco, 1 tinha título diferente e nenhuma tinha empresa, cidade ou
+salário diferentes.
+
 ---
 
 ## Como a nota é calculada

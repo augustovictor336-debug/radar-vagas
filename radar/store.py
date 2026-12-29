@@ -177,12 +177,23 @@ class Banco:
                     # saem da mesma pontuacao, e quando ela melhora a vaga ja
                     # conhecida tem de ganhar a classificacao nova. Sem isto um
                     # rotulo errado ficava gravado para sempre.
+                    #
+                    # Titulo e empresa tambem: a vaga renomeada no portal ficava
+                    # com o nome da primeira vez que foi vista, para sempre. Uma
+                    # vaga da FCamara passou 13 dias no painel como "Analista de
+                    # Suporte Junior" depois de virar "Analista de Suporte
+                    # Ferroviario" no anuncio. E `chave` vai junto porque e feita
+                    # desses dois (`chave_dedupe`): deixa-la para tras faria a
+                    # mesma vaga, vinda de outra fonte, entrar como vaga nova -
+                    # que foi exatamente como a duplicata apareceu.
                     cur.execute(
                         "UPDATE vagas SET vista_ultimo = ?, execucoes = execucoes + 1,"
-                        " nota = ?, categoria = ?, regiao = ?, modalidade = ?"
+                        " nota = ?, categoria = ?, regiao = ?, modalidade = ?,"
+                        " titulo = ?, empresa = ?, chave = ?"
                         " WHERE id = ?",
                         (agora, vaga.nota, vaga.categoria, vaga.regiao,
-                         vaga.modalidade, existente["id"]))
+                         vaga.modalidade, vaga.titulo, vaga.empresa, vaga.chave,
+                         existente["id"]))
                     if a_mao:
                         cur.execute("UPDATE vagas SET incluida_a_mao = 1"
                                     " WHERE id = ?", (existente["id"],))
